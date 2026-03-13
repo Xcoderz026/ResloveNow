@@ -1,0 +1,2696 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveNow — Digital Grievance Redressal</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Syne:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --neon: #00f5ff;
+            --neon2: #7b2fff;
+            --neon3: #ff2d78;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-hover: rgba(255, 255, 255, 0.1);
+            --bg: #050a14;
+            --text: #e8f4ff;
+            --muted: rgba(232, 244, 255, 0.5);
+            --success: #00ffb3;
+            --warning: #ffb800;
+            --danger: #ff2d78;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(0, 245, 255, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(123, 47, 255, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 50% 10%, rgba(255, 45, 120, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -2;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%),
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+            z-index: 1000; /* Scanline on top for tech feel */
+            opacity: 0.3;
+        }
+
+        /* ===== TECH BACKGROUND ===== */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 245, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: center center;
+            perspective: 500px;
+            z-index: -1;
+            mask-image: radial-gradient(circle at center, black, transparent 80%);
+        }
+
+        .bg-grid-moving {
+            position: fixed;
+            bottom: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background-image: 
+                linear-gradient(rgba(0, 245, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 255, 0.08) 1px, transparent 1px);
+            background-size: 80px 80px;
+            transform: rotateX(60deg);
+            animation: gridMove 20s linear infinite;
+            z-index: -1;
+            opacity: 0.4;
+        }
+
+        @keyframes gridMove {
+            from { transform: rotateX(60deg) translateY(0); }
+            to { transform: rotateX(60deg) translateY(80px); }
+        }
+
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            background: url('https://grainy-gradients.vercel.app/noise.svg');
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: -1;
+            mix-blend-mode: overlay;
+        }
+
+        /* ===== PARTICLES ===== */
+        #particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            background: var(--neon);
+            animation: float linear infinite;
+            opacity: 0;
+            clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 0.6;
+            }
+
+            100% {
+                transform: translateY(-10vh) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* ===== NAV ===== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(5, 10, 20, 0.85);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .logo .resolve {
+            background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0.85));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo .now {
+            background: linear-gradient(90deg, var(--neon), var(--neon2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo .dot {
+            color: var(--neon3);
+            -webkit-text-fill-color: var(--neon3);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 7px 18px;
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            background: var(--glass);
+            color: var(--muted);
+            cursor: pointer;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .nav-tab::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--neon), var(--neon2));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .nav-tab:hover::before,
+        .nav-tab.active::before {
+            opacity: 0.15;
+        }
+
+        .nav-tab:hover,
+        .nav-tab.active {
+            border-color: var(--neon);
+            color: var(--neon);
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.2);
+        }
+
+        .nav-notif {
+            position: relative;
+        }
+
+        .notif-dot {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--neon3);
+            box-shadow: 0 0 8px var(--neon3);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.4);
+            }
+        }
+
+        /* ===== PAGES ===== */
+        .page {
+            display: none;
+            padding: 80px 0 60px;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .container {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ===== GLASS CARD ===== */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 28px;
+            transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .glass-card:hover::before {
+            opacity: 1;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(0, 245, 255, 0.22);
+            background: var(--glass-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 40px rgba(0, 245, 255, 0.07);
+        }
+
+        .no-hover:hover {
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            text-align: center;
+            padding: 56px 24px 36px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 18px;
+            border: 1px solid rgba(0, 245, 255, 0.3);
+            border-radius: 30px;
+            background: rgba(0, 245, 255, 0.05);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--neon);
+            margin-bottom: 22px;
+        }
+
+        .hero-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--neon);
+            animation: pulse 1.5s infinite;
+        }
+
+        .hero h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(2rem, 5vw, 3.6rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 .line1 {
+            background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0.8));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero h1 .line2 {
+            background: linear-gradient(90deg, var(--neon), var(--neon2), var(--neon3));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--muted);
+            font-size: 1rem;
+            max-width: 540px;
+            margin: 0 auto 32px;
+            line-height: 1.7;
+        }
+
+        /* ===== STATS ===== */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 22px 12px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.9rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .stat-val.cyan {
+            color: var(--neon);
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+
+        .stat-val.purple {
+            color: var(--neon2);
+            text-shadow: 0 0 20px rgba(123, 47, 255, 0.5);
+        }
+
+        .stat-val.pink {
+            color: var(--neon3);
+            text-shadow: 0 0 20px rgba(255, 45, 120, 0.5);
+        }
+
+        .stat-val.green {
+            color: var(--success);
+            text-shadow: 0 0 20px rgba(0, 255, 179, 0.5);
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        /* ===== FORMS ===== */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .form-group.full {
+            grid-column: 1/-1;
+        }
+
+        label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--neon);
+        }
+
+        input,
+        select,
+        textarea {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 12px 15px;
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            font-size: 0.92rem;
+            outline: none;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--neon);
+            background: rgba(0, 245, 255, 0.05);
+            box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.1);
+        }
+
+        select option {
+            background: #0d1a2e;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        input[type="range"] {
+            padding: 0;
+            height: 6px;
+            accent-color: var(--neon);
+            cursor: pointer;
+        }
+
+        input[type="file"] {
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-100%);
+            transition: transform 0.4s ease;
+        }
+
+        .btn:hover::after {
+            transform: translateX(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon), var(--neon2));
+            color: #000;
+            box-shadow: 0 4px 24px rgba(0, 245, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 40px rgba(0, 245, 255, 0.5);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--neon3), #a00040);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(255, 45, 120, 0.25);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 36px rgba(255, 45, 120, 0.5);
+        }
+
+        .btn-ghost {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--neon);
+            color: var(--neon);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #00a070);
+            color: #000;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 255, 179, 0.4);
+        }
+
+        .btn-warn {
+            background: linear-gradient(135deg, var(--warning), #c08000);
+            color: #000;
+        }
+
+        .btn-purple {
+            background: linear-gradient(135deg, var(--neon2), #4a00b0);
+            color: #fff;
+        }
+
+        .btn-sm {
+            padding: 7px 16px;
+            font-size: 0.68rem;
+        }
+
+        .btn-xs {
+            padding: 5px 12px;
+            font-size: 0.65rem;
+        }
+
+        /* ===== SECTION TITLE ===== */
+        .section-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--neon);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(0, 245, 255, 0.3), transparent);
+        }
+
+        .section-title.pink {
+            color: var(--neon3);
+        }
+
+        .section-title.pink::after {
+            background: linear-gradient(90deg, rgba(255, 45, 120, 0.3), transparent);
+        }
+
+        .section-title.purple {
+            color: var(--neon2);
+        }
+
+        /* ===== BADGES ===== */
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .badge-open {
+            background: rgba(255, 184, 0, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(255, 184, 0, 0.3);
+        }
+
+        .badge-progress {
+            background: rgba(0, 245, 255, 0.1);
+            color: var(--neon);
+            border: 1px solid rgba(0, 245, 255, 0.3);
+        }
+
+        .badge-closed {
+            background: rgba(0, 255, 179, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(0, 255, 179, 0.3);
+        }
+        
+        .badge-rejected {
+            background: rgba(255, 45, 120, 0.1);
+            color: var(--neon3);
+            border: 1px solid rgba(255, 45, 120, 0.3);
+        }
+
+        .badge-cat {
+            background: rgba(123, 47, 255, 0.1);
+            color: var(--neon2);
+            border: 1px solid rgba(123, 47, 255, 0.3);
+        }
+
+        .badge-critical {
+            background: rgba(255, 0, 64, 0.15);
+            color: #ff2040;
+            border: 1px solid rgba(255, 0, 64, 0.3);
+        }
+
+        .badge-high {
+            background: rgba(255, 184, 0, 0.15);
+            color: var(--warning);
+            border: 1px solid rgba(255, 184, 0, 0.3);
+        }
+
+        /* ===== TICKET CARDS ===== */
+        .tickets-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ticket-card {
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .ticket-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+        }
+
+        .ticket-id {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--neon);
+            white-space: nowrap;
+            text-shadow: 0 0 10px rgba(0, 245, 255, 0.4);
+        }
+
+        .ticket-info h4 {
+            font-size: 0.92rem;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .ticket-info p {
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        /* ===== ALERT ===== */
+        .alert {
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert.success {
+            background: rgba(0, 255, 179, 0.1);
+            border: 1px solid rgba(0, 255, 179, 0.3);
+            color: var(--success);
+        }
+
+        .alert.error {
+            background: rgba(255, 45, 120, 0.1);
+            border: 1px solid rgba(255, 45, 120, 0.3);
+            color: var(--neon3);
+        }
+
+        .alert.show {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal {
+            background: rgba(8, 16, 32, 0.97);
+            border: 1px solid var(--glass-border);
+            border-radius: 22px;
+            padding: 36px;
+            max-width: 600px;
+            width: 100%;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: 30px;
+            right: 30px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon), transparent);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: color 0.2s;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: var(--neon3);
+        }
+
+        .modal h3 {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--neon);
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        /* ===== RESPONSE BOX ===== */
+        .response-history {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .response-msg {
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.84rem;
+            line-height: 1.5;
+        }
+
+        .response-msg.admin-msg {
+            background: rgba(0, 245, 255, 0.07);
+            border-left: 2px solid var(--neon);
+        }
+
+        .response-msg.user-msg {
+            background: rgba(123, 47, 255, 0.07);
+            border-left: 2px solid var(--neon2);
+        }
+
+        .msg-header {
+            font-size: 0.68rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* ===== ADMIN TABLE ===== */
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+        }
+
+        .admin-table th {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.67rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--neon);
+            padding: 13px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+            font-weight: 600;
+        }
+
+        .admin-table td {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            vertical-align: middle;
+        }
+
+        .admin-table tr {
+            transition: background 0.2s;
+        }
+
+        .admin-table tr:hover td {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        /* ===== LOGIN ===== */
+        .login-wrap {
+            min-height: calc(100vh - 64px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 24px;
+        }
+
+        .login-card {
+            max-width: 420px;
+            width: 100%;
+        }
+
+        .login-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, var(--neon), var(--neon2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-sub {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.83rem;
+            margin-bottom: 28px;
+        }
+
+        /* ===== TRACK ===== */
+        .track-result {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .track-result.show {
+            display: block;
+        }
+
+        .track-timeline {
+            position: relative;
+            padding-left: 28px;
+            margin-top: 18px;
+        }
+
+        .track-timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, var(--neon), var(--neon2), transparent);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 18px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--neon);
+            box-shadow: 0 0 10px rgba(0, 245, 255, 0.6);
+        }
+
+        .timeline-item.inactive::before {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: none;
+        }
+
+        .timeline-item h5 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .timeline-item p {
+            font-size: 0.77rem;
+            color: var(--muted);
+        }
+
+        /* ===== ANALYTICS ===== */
+        .chart-bar-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chart-bar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chart-bar-label {
+            font-size: 0.77rem;
+            color: var(--muted);
+            width: 140px;
+            flex-shrink: 0;
+            text-align: right;
+        }
+
+        .chart-bar-track {
+            flex: 1;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .chart-bar-num {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.72rem;
+            color: var(--neon);
+            width: 32px;
+            text-align: right;
+        }
+
+        /* ===== RATING STARS ===== */
+        .stars {
+            display: flex;
+            gap: 6px;
+            margin: 8px 0;
+        }
+
+        .star {
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            filter: grayscale(1);
+            opacity: 0.4;
+        }
+
+        .star:hover,
+        .star.active {
+            filter: grayscale(0);
+            opacity: 1;
+            transform: scale(1.2);
+        }
+
+        /* ===== ANNOUNCEMENT ===== */
+        .announce-card {
+            background: linear-gradient(135deg, rgba(0, 245, 255, 0.07), rgba(123, 47, 255, 0.07));
+            border: 1px solid rgba(0, 245, 255, 0.15);
+            border-radius: 16px;
+            padding: 18px 22px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+        }
+
+        .announce-card:hover {
+            border-color: rgba(0, 245, 255, 0.3);
+            transform: translateX(4px);
+        }
+
+        .announce-icon {
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+
+        .announce-body h4 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .announce-body p {
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .announce-meta {
+            font-size: 0.7rem;
+            color: var(--neon);
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        /* ===== FAQ ===== */
+        .faq-item {
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        .faq-item:hover {
+            border-color: rgba(0, 245, 255, 0.25);
+        }
+
+        .faq-q {
+            padding: 16px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            background: var(--glass);
+            transition: background 0.3s;
+        }
+
+        .faq-q:hover {
+            background: var(--glass-hover);
+        }
+
+        .faq-icon {
+            font-size: 1.1rem;
+            color: var(--neon);
+            transition: transform 0.3s;
+            flex-shrink: 0;
+        }
+
+        .faq-a {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.3s;
+            background: rgba(0, 0, 0, 0.2);
+            font-size: 0.85rem;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .faq-a.open {
+            max-height: 200px;
+            padding: 14px 20px;
+        }
+
+        .faq-item.open .faq-icon {
+            transform: rotate(45deg);
+        }
+
+        /* ===== NOTIFICATION ===== */
+        .notif-item {
+            display: flex;
+            gap: 14px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .notif-item:hover {
+            border-color: rgba(0, 245, 255, 0.25);
+            background: var(--glass-hover);
+        }
+
+        .notif-item.unread {
+            border-left: 2px solid var(--neon);
+        }
+
+        .notif-dot-mark {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--neon);
+            flex-shrink: 0;
+            margin-top: 5px;
+            box-shadow: 0 0 8px var(--neon);
+        }
+
+        .notif-dot-mark.read {
+            background: var(--muted);
+            box-shadow: none;
+        }
+
+        .notif-text h5 {
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .notif-text p {
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .notif-time {
+            font-size: 0.7rem;
+            color: var(--neon);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* ===== PROFILE ===== */
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon), var(--neon2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #000;
+            flex-shrink: 0;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.4);
+        }
+
+        /* ===== SLA INDICATOR ===== */
+        .sla-bar {
+            height: 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .sla-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.8s ease;
+        }
+
+        /* ===== FEEDBACK FORM ===== */
+        .emoji-rate {
+            display: flex;
+            gap: 12px;
+            margin: 10px 0;
+        }
+
+        .emoji-btn {
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+            filter: grayscale(1);
+            opacity: 0.5;
+            padding: 4px;
+        }
+
+        .emoji-btn:hover,
+        .emoji-btn.active {
+            filter: grayscale(0);
+            opacity: 1;
+            transform: scale(1.3);
+        }
+
+        /* ===== TABS ===== */
+        .tab-bar {
+            display: flex;
+            gap: 6px;
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-family: 'Syne', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+
+        .tab-btn.active {
+            color: var(--neon);
+            border-bottom-color: var(--neon);
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* ===== MISC ===== */
+        .flex-between {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .flex-gap {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .mt-16 {
+            margin-top: 16px;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mt-24 {
+            margin-top: 24px;
+        }
+
+        .mb-16 {
+            margin-bottom: 16px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        .mb-24 {
+            margin-bottom: 24px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-muted {
+            color: var(--muted);
+        }
+
+        .text-neon {
+            color: var(--neon);
+        }
+
+        .text-sm {
+            font-size: 0.82rem;
+        }
+
+        .text-xs {
+            font-size: 0.72rem;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--glass-border);
+            margin: 20px 0;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .pill-neon {
+            background: rgba(0, 245, 255, 0.1);
+            color: var(--neon);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 245, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 245, 255, 0.4);
+        }
+
+        @media(max-width:768px) {
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .grid-2,
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            nav {
+                padding: 0 14px;
+            }
+
+            .logo {
+                font-size: 1rem;
+            }
+
+            .nav-tab {
+                padding: 5px 12px;
+                font-size: 0.72rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Particles & Effects -->
+    <div id="particles"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-grid-moving"></div>
+    <div class="noise-overlay"></div>
+
+    <!-- ===== NAV ===== -->
+    <nav>
+        <div class="logo" onclick="showPage('home')">
+            <span class="resolve">Resolve</span><span class="now">Now</span><span class="dot">.</span>
+        </div>
+        <div class="nav-right">
+            <button class="nav-tab active" onclick="showPage('home')">Home</button>
+            <button class="nav-tab" onclick="showPage('submit')">Submit</button>
+            <button class="nav-tab" onclick="showPage('track')">Track</button>
+            <button class="nav-tab" onclick="showPage('announcements')">News</button>
+            <button class="nav-tab" onclick="showPage('faq')">FAQ</button>
+            <button class="nav-tab nav-notif" onclick="showPage('notifications')">
+                <span id="notif-label">Alerts</span>
+                <span class="notif-dot" id="notif-badge-dot" style="display:none"></span>
+            </button>
+            <button class="nav-tab" onclick="showPage('admin-login')">Admin ⚡</button>
+        </div>
+    </nav>
+
+    <!-- ===== HOME ===== -->
+    <div id="page-home" class="page active">
+        <div class="hero">
+            <div class="hero-badge">Live System · CodeFiesta 6.0</div>
+            <h1>
+                <div class="line1">Digital Grievance</div>
+                <div class="line2">ResolveNow.</div>
+            </h1>
+            <p>Structured, transparent, and fast complaint management for institutions. Submit your issue, track
+                real-time, get resolved.</p>
+            <div class="flex-gap" style="justify-content:center;margin-bottom:10px">
+                <button class="btn btn-primary" onclick="showPage('submit')">⚡ Submit Complaint</button>
+                <button class="btn btn-ghost" onclick="showPage('track')">🔍 Track Status</button>
+                <button class="btn btn-ghost" onclick="showPage('faq')">❓ FAQ</button>
+            </div>
+        </div>
+        <div class="container">
+            <div class="stats-row">
+                <div class="glass-card stat-card">
+                    <div class="stat-val cyan" id="stat-total">0</div>
+                    <div class="stat-label">Total Tickets</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val purple" id="stat-open">0</div>
+                    <div class="stat-label">Open</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val pink" id="stat-progress">0</div>
+                    <div class="stat-label">In Progress</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val green" id="stat-closed">0</div>
+                    <div class="stat-label">Resolved</div>
+                </div>
+            </div>
+
+            <!-- Features Strip -->
+            <div class="grid-3 mb-24">
+                <div class="glass-card" style="padding:20px">
+                    <div style="font-size:1.6rem;margin-bottom:8px">🎯</div>
+                    <div style="font-weight:700;margin-bottom:4px">Smart Routing</div>
+                    <div class="text-sm text-muted">Auto-assigns complaints to the correct department based on category.
+                    </div>
+                </div>
+                <div class="glass-card" style="padding:20px">
+                    <div style="font-size:1.6rem;margin-bottom:8px">⏱️</div>
+                    <div style="font-weight:700;margin-bottom:4px">SLA Tracking</div>
+                    <div class="text-sm text-muted">Priority-based resolution timelines with deadline monitoring.</div>
+                </div>
+                <div class="glass-card" style="padding:20px">
+                    <div style="font-size:1.6rem;margin-bottom:8px">📊</div>
+                    <div style="font-weight:700;margin-bottom:4px">Live Analytics</div>
+                    <div class="text-sm text-muted">Real-time charts and insights on complaint trends and resolution
+                        rates.</div>
+                </div>
+            </div>
+
+            <div class="section-title">Recent Complaints</div>
+            <div class="tickets-list" id="recent-tickets">
+                <div style="text-align:center;color:var(--muted);padding:40px">No complaints yet.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SUBMIT ===== -->
+    <div id="page-submit" class="page">
+        <div class="container">
+            <div style="max-width:700px;margin:0 auto">
+                <div class="section-title">Submit New Complaint</div>
+                <div class="alert success" id="submit-success">✓ Submitted! Your Ticket ID is shown below.</div>
+                <div class="alert error" id="submit-error">⚠ Fill all required fields.</div>
+                <div id="new-ticket-id" style="display:none;margin-bottom:16px">
+                    <div class="glass-card no-hover"
+                        style="padding:16px 22px;border-color:rgba(0,245,255,0.3);background:rgba(0,245,255,0.05)">
+                        <div
+                            style="font-size:0.72rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:2px">
+                            Your Ticket ID</div>
+                        <div id="new-ticket-id-val"
+                            style="font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:800;color:var(--neon);text-shadow:0 0 20px rgba(0,245,255,0.5)">
+                        </div>
+                        <div style="font-size:0.78rem;color:var(--muted);margin-top:4px">Save this + your email to track
+                            your complaint.</div>
+                    </div>
+                </div>
+
+                <div class="glass-card no-hover">
+                    <div class="form-grid">
+                        <div class="form-group"><label>Full Name *</label><input type="text" id="f-name"
+                                placeholder="John Doe"></div>
+                        <div class="form-group"><label>Email *</label><input type="email" id="f-email"
+                                placeholder="you@email.com"></div>
+                        <div class="form-group"><label>Phone</label><input type="tel" id="f-phone"
+                                placeholder="+91 XXXXX XXXXX"></div>
+                        <div class="form-group"><label>Roll / ID Number</label><input type="text" id="f-roll"
+                                placeholder="Optional"></div>
+                        <div class="form-group"><label>Department *</label>
+                            <select id="f-dept">
+                                <option value="">Select Department</option>
+                                <option>Academic Affairs</option>
+                                <option>Administration</option>
+                                <option>Finance / Fees</option>
+                                <option>Library</option>
+                                <option>Hostel</option>
+                                <option>IT / Systems</option>
+                                <option>Transport</option>
+                                <option>Examination Cell</option>
+                                <option>Sports & Wellness</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Category *</label>
+                            <select id="f-cat">
+                                <option value="">Select Category</option>
+                                <option>Infrastructure Issue</option>
+                                <option>Service Complaint</option>
+                                <option>Misconduct</option>
+                                <option>Financial Dispute</option>
+                                <option>Academic Issue</option>
+                                <option>Technical Problem</option>
+                                <option>Delay / No Response</option>
+                                <option>General Feedback</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Priority *</label>
+                            <select id="f-priority">
+                                <option value="Low">🟢 Low</option>
+                                <option value="Medium" selected>🟡 Medium</option>
+                                <option value="High">🔴 High</option>
+                                <option value="Critical">🚨 Critical</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Preferred Resolution Date</label><input type="date"
+                                id="f-deadline"></div>
+                        <div class="form-group full">
+                            <label>Location / Venue *</label>
+                            <div class="flex-gap">
+                                <input type="text" id="f-location" placeholder="e.g. Block C, 2nd Floor, Room 204 or coordinates">
+                                <button class="btn btn-ghost btn-sm" onclick="detectLocation()" type="button" style="white-space:nowrap">📍 Detect</button>
+                            </div>
+                            <div id="location-status" class="text-xs text-muted" style="margin-top:4px">Specify where the issue is occurring.</div>
+                        </div>
+                        <div class="form-group full">
+                            <label>Subject *</label><input type="text" id="f-subject"
+                                placeholder="Brief one-line subject" oninput="detectAI()">
+                            <div id="ai-suggestion" class="text-xs text-muted" style="margin-top:4px;color:var(--neon2);display:none">✨ AI Suggested: Infrastructure (High Priority)</div>
+                        </div>
+                        <div class="form-group full"><label>Description *</label><textarea id="f-desc"
+                                placeholder="Provide full details — dates, people involved, what happened..."></textarea>
+                        </div>
+                        <div class="form-group full">
+                            <label>Evidence / Attachment</label>
+                            <input type="file" id="f-file" accept="image/*,.pdf,.doc,.docx">
+                            <div class="text-xs text-muted" style="margin-top:4px">Attach screenshots, documents, or
+                                photos as evidence (UI only).</div>
+                        </div>
+                        <div class="form-group full">
+                            <label>Anonymous Submission</label>
+                            <div class="flex-gap" style="margin-top:4px">
+                                <input type="checkbox" id="f-anon" style="width:auto;padding:0">
+                                <span class="text-sm text-muted">Hide my identity from public view (admin can still see
+                                    your details)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-20 flex-gap">
+                        <button class="btn btn-primary" onclick="submitComplaint()">⚡ Submit Complaint</button>
+                        <button class="btn btn-ghost" onclick="resetForm()">↺ Clear Form</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TRACK ===== -->
+    <div id="page-track" class="page">
+        <div class="container">
+            <div style="max-width:720px;margin:0 auto">
+                <div class="section-title">Track Your Complaint</div>
+                <div class="glass-card no-hover mb-20">
+                    <div class="form-grid">
+                        <div class="form-group"><label>Ticket ID</label><input type="text" id="t-id"
+                                placeholder="RN-XXXXXX"></div>
+                        <div class="form-group"><label>Your Email</label><input type="email" id="t-email"
+                                placeholder="Registered email"></div>
+                    </div>
+                    <div class="mt-16 flex-gap">
+                        <button class="btn btn-primary" onclick="trackComplaint()">🔍 Track Now</button>
+                        <button class="btn btn-ghost" onclick="showPage('submit')">Submit New</button>
+                    </div>
+                </div>
+                <div class="track-result" id="track-result"></div>
+
+                <!-- User's Feedback Form (shown after resolution) -->
+                <div id="feedback-section" style="display:none;margin-top:20px">
+                    <div class="glass-card no-hover">
+                        <div class="section-title pink">Rate Your Experience</div>
+                        <div class="emoji-rate" id="emoji-rate">
+                            <span class="emoji-btn" data-val="1" onclick="selectEmoji(this)">😡</span>
+                            <span class="emoji-btn" data-val="2" onclick="selectEmoji(this)">😞</span>
+                            <span class="emoji-btn" data-val="3" onclick="selectEmoji(this)">😐</span>
+                            <span class="emoji-btn" data-val="4" onclick="selectEmoji(this)">😊</span>
+                            <span class="emoji-btn" data-val="5" onclick="selectEmoji(this)">🤩</span>
+                        </div>
+                        <div class="form-group mt-16"><label>Additional Feedback</label><textarea id="fb-text"
+                                placeholder="Tell us about your experience..." style="min-height:80px"></textarea></div>
+                        <button class="btn btn-success btn-sm mt-16" onclick="submitFeedback()">Submit Feedback</button>
+                        <div class="alert success" id="fb-alert" style="margin-top:12px">✓ Thank you for your feedback!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ANNOUNCEMENTS ===== -->
+    <div id="page-announcements" class="page">
+        <div class="container">
+            <div style="max-width:800px;margin:0 auto">
+                <div class="section-title">Announcements & Updates</div>
+                <div id="announcement-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FAQ ===== -->
+    <div id="page-faq" class="page">
+        <div class="container">
+            <div style="max-width:780px;margin:0 auto">
+                <div class="section-title">Frequently Asked Questions</div>
+                <div class="glass-card no-hover mb-24" style="padding:18px 22px">
+                    <div class="flex-gap">
+                        <input type="text" id="faq-search" placeholder="Search FAQs..." oninput="filterFAQ()"
+                            style="flex:1">
+                    </div>
+                </div>
+                <div id="faq-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== NOTIFICATIONS ===== -->
+    <div id="page-notifications" class="page">
+        <div class="container">
+            <div style="max-width:720px;margin:0 auto">
+                <div class="flex-between mb-20">
+                    <div class="section-title" style="margin:0">Notifications</div>
+                    <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+                </div>
+                <div id="notif-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ADMIN LOGIN ===== -->
+    <div id="page-admin-login" class="page">
+        <div class="login-wrap">
+            <div class="login-card">
+                <div class="glass-card no-hover" style="padding:40px">
+                    <div class="login-title">⚡ Admin Portal</div>
+                    <div class="login-sub">ResolveNow Control Center</div>
+                    <div class="alert error" id="login-error">⚠ Invalid credentials.</div>
+                    <div style="display:flex;flex-direction:column;gap:16px">
+                        <div class="form-group"><label>Username</label><input type="text" id="a-user"
+                                placeholder="admin"></div>
+                        <div class="form-group"><label>Password</label><input type="password" id="a-pass"
+                                placeholder="••••••••" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+                        <button class="btn btn-primary" onclick="adminLogin()" style="margin-top:6px">Login →</button>
+                    </div>
+                    <p style="text-align:center;color:var(--muted);font-size:0.75rem;margin-top:18px">Default: admin /
+                        admin123</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ADMIN DASHBOARD ===== -->
+    <div id="page-admin" class="page">
+        <div class="container">
+            <div class="flex-between mb-20">
+                <div
+                    style="font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;color:var(--neon);letter-spacing:2px">
+                    ⚡ Admin Dashboard</div>
+                <div class="flex-gap">
+                    <button class="btn btn-ghost btn-sm" onclick="showPage('admin-analytics')">📊 Analytics</button>
+                    <button class="btn btn-warn btn-sm" onclick="showPage('admin-announce')">📢 Announce</button>
+                    <button class="btn btn-danger btn-sm" onclick="adminLogout()">Logout</button>
+                </div>
+            </div>
+
+            <div class="stats-row mb-20">
+                <div class="glass-card stat-card">
+                    <div class="stat-val cyan" id="a-stat-total">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val purple" id="a-stat-open">0</div>
+                    <div class="stat-label">Open</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val pink" id="a-stat-progress">0</div>
+                    <div class="stat-label">In Progress</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val green" id="a-stat-closed">0</div>
+                    <div class="stat-label">Resolved</div>
+                </div>
+            </div>
+
+            <!-- SLA Alerts -->
+            <div id="sla-alerts" class="mb-20"></div>
+
+            <!-- Filters -->
+            <div class="glass-card no-hover mb-20" style="padding:18px 22px">
+                <div class="flex-gap">
+                    <select id="filter-status" onchange="renderAdminTable()" style="width:140px">
+                        <option value="">All Status</option>
+                        <option>Open</option>
+                        <option>In Progress</option>
+                        <option>Resolved</option>
+                    </select>
+                    <select id="filter-cat" onchange="renderAdminTable()" style="width:190px">
+                        <option value="">All Categories</option>
+                        <option>Infrastructure Issue</option>
+                        <option>Service Complaint</option>
+                        <option>Misconduct</option>
+                        <option>Financial Dispute</option>
+                        <option>Academic Issue</option>
+                        <option>Technical Problem</option>
+                        <option>Delay / No Response</option>
+                        <option>General Feedback</option>
+                    </select>
+                    <select id="filter-priority" onchange="renderAdminTable()" style="width:150px">
+                        <option value="">All Priority</option>
+                        <option>Low</option>
+                        <option>Medium</option>
+                        <option>High</option>
+                        <option>Critical</option>
+                    </select>
+                    <input type="text" id="filter-search" placeholder="Search..." oninput="renderAdminTable()"
+                        style="width:180px">
+                    <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Clear</button>
+                    <button class="btn btn-success btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+                </div>
+            </div>
+
+            <div class="glass-card no-hover" style="overflow-x:auto;padding:0">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Name</th>
+                            <th>Subject</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>SLA</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table-body">
+                        <tr>
+                            <td colspan="9" style="text-align:center;color:var(--muted);padding:40px">No records.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ADMIN ANALYTICS ===== -->
+    <div id="page-admin-analytics" class="page">
+        <div class="container">
+            <div class="flex-between mb-20">
+                <div class="section-title" style="margin:0">📊 Analytics</div>
+                <button class="btn btn-ghost btn-sm" onclick="showPage('admin')">← Back</button>
+            </div>
+            <div class="grid-2 mb-20">
+                <div class="glass-card no-hover">
+                    <div class="section-title purple">By Category</div>
+                    <div class="chart-bar-wrap" id="chart-cat"></div>
+                </div>
+                <div class="glass-card no-hover">
+                    <div class="section-title pink">By Priority</div>
+                    <div class="chart-bar-wrap" id="chart-priority"></div>
+                </div>
+            </div>
+            <div class="grid-2 mb-20">
+                <div class="glass-card no-hover">
+                    <div class="section-title">By Department</div>
+                    <div class="chart-bar-wrap" id="chart-dept"></div>
+                </div>
+                <div class="glass-card no-hover">
+                    <div class="section-title">Resolution Metrics</div>
+                    <div id="res-metrics"></div>
+                </div>
+            </div>
+            <div class="glass-card no-hover">
+                <div class="section-title pink">Satisfaction Ratings</div>
+                <div id="satisfaction-chart"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ADMIN ANNOUNCE ===== -->
+    <div id="page-admin-announce" class="page">
+        <div class="container">
+            <div style="max-width:700px;margin:0 auto">
+                <div class="flex-between mb-20">
+                    <div class="section-title" style="margin:0">📢 Post Announcement</div>
+                    <button class="btn btn-ghost btn-sm" onclick="showPage('admin')">← Back</button>
+                </div>
+                <div class="glass-card no-hover mb-24">
+                    <div class="form-grid">
+                        <div class="form-group full"><label>Title *</label><input type="text" id="ann-title"
+                                placeholder="Announcement title"></div>
+                        <div class="form-group full"><label>Message *</label><textarea id="ann-body"
+                                placeholder="Announcement body..." style="min-height:120px"></textarea></div>
+                        <div class="form-group"><label>Type</label>
+                            <select id="ann-type">
+                                <option value="info">ℹ️ Info</option>
+                                <option value="alert">⚠️ Alert</option>
+                                <option value="success">✅ Update</option>
+                                <option value="event">📅 Event</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Target Dept (optional)</label>
+                            <select id="ann-dept">
+                                <option value="All">All Departments</option>
+                                <option>Academic Affairs</option>
+                                <option>Hostel</option>
+                                <option>Finance / Fees</option>
+                                <option>Library</option>
+                                <option>IT / Systems</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-20"><button class="btn btn-primary" onclick="postAnnouncement()">📢 Post
+                            Announcement</button></div>
+                    <div class="alert success" id="ann-success" style="margin-top:14px">✓ Announcement posted!</div>
+                </div>
+                <div class="section-title">Posted Announcements</div>
+                <div id="ann-admin-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL ===== -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h3 id="modal-title">Ticket Details</h3>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA =====
+        let tickets = JSON.parse(localStorage.getItem('rn_tickets') || '[]');
+        let announcements = JSON.parse(localStorage.getItem('rn_announcements') || '[]');
+        let notifications = JSON.parse(localStorage.getItem('rn_notifications') || '[]');
+        let feedbacks = JSON.parse(localStorage.getItem('rn_feedbacks') || '[]');
+        let adminLoggedIn = false;
+        let selectedEmoji = 0;
+        let currentTrackId = null;
+
+        function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+        function saveAll() {
+            save('rn_tickets', tickets);
+            save('rn_announcements', announcements);
+            save('rn_notifications', notifications);
+            save('rn_feedbacks', feedbacks);
+        }
+
+        function now() { return new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+        function genId() { return 'RN-' + Math.random().toString(36).substr(2, 6).toUpperCase(); }
+        function daysAgo(dateStr) {
+            try { const d = new Date(dateStr); return Math.floor((Date.now() - d) / (1000 * 60 * 60 * 24)); }
+            catch (e) { return 0; }
+        }
+
+        // SLA hours per priority
+        const SLA_HOURS = { Low: 120, Medium: 48, High: 24, Critical: 4 };
+
+        function getSLAInfo(ticket) {
+            const sla = SLA_HOURS[ticket.priority] || 48;
+            const created = new Date(ticket.dateRaw || Date.now());
+            const elapsed = (Date.now() - created.getTime()) / (1000 * 60 * 60);
+            const pct = Math.min((elapsed / sla) * 100, 100);
+            const remaining = Math.max(sla - elapsed, 0);
+            const breached = elapsed > sla && ticket.status !== 'Resolved';
+            return { pct, remaining: remaining.toFixed(1), breached, sla };
+        }
+
+        // ===== PARTICLES =====
+        (function () {
+            const c = document.getElementById('particles');
+            for (let i = 0; i < 28; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                const size = Math.random() * 4 + 1;
+                const colors = ['#00f5ff', '#7b2fff', '#ff2d78', '#00ffb3'];
+                p.style.cssText = `width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random() * 4)]};
+    left:${Math.random() * 100}%;animation-duration:${10 + Math.random() * 15}s;animation-delay:${Math.random() * 10}s;
+    box-shadow:0 0 10px currentColor;`;
+                c.appendChild(p);
+            }
+        })();
+
+        // ===== PAGE ROUTING =====
+        function showPage(name) {
+            if ((name === 'admin' || name === 'admin-analytics' || name === 'admin-announce') && !adminLoggedIn) { showPage('admin-login'); return; }
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            const pg = document.getElementById('page-' + name);
+            if (pg) pg.classList.add('active');
+
+            const map = { home: 0, submit: 1, track: 2, announcements: 3, faq: 4, notifications: 5, 'admin-login': 6, admin: 6, 'admin-analytics': 6, 'admin-announce': 6 };
+            const tabs = document.querySelectorAll('.nav-tab');
+            if (map[name] !== undefined && tabs[map[name]]) tabs[map[name]].classList.add('active');
+
+            if (name === 'home') renderHome();
+            if (name === 'admin') renderAdminDashboard();
+            if (name === 'admin-analytics') renderAnalytics();
+            if (name === 'announcements') renderAnnouncements();
+            if (name === 'faq') renderFAQ();
+            if (name === 'notifications') renderNotifications();
+            if (name === 'admin-announce') renderAdminAnnouncements();
+        }
+
+        // ===== HOME =====
+        function renderHome() {
+            updateStats('stat-total', 'stat-open', 'stat-progress', 'stat-closed');
+            const list = document.getElementById('recent-tickets');
+            if (!tickets.length) { list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px">No complaints yet. <a href="#" onclick="showPage(\'submit\')" style="color:var(--neon)">Submit one</a>.</div>'; return; }
+            list.innerHTML = tickets.slice(0, 6).map(t => `
+    <div class="glass-card ticket-card">
+      <div class="ticket-left">
+        <div class="ticket-id">${t.anon ? '🔒 Anon' : t.id}</div>
+        <div class="ticket-info">
+          <h4>${t.subject}</h4>
+          <p>${t.anon ? 'Anonymous' : t.name} · ${t.dept}</p>
+        </div>
+      </div>
+      <div class="flex-gap">
+        <span class="badge badge-cat">${t.cat}</span>
+        <span class="badge badge-${t.status === 'Open' ? 'open' : t.status === 'In Progress' ? 'progress' : t.status === 'Resolved' ? 'closed' : 'rejected'}">${t.status}</span>
+        ${t.priority === 'Critical' ? '<span class="badge badge-critical">🚨 Critical</span>' : ''}
+      </div>
+    </div>`).join('');
+        }
+
+        // ===== SUBMIT =====
+        function submitComplaint() {
+            const name = document.getElementById('f-name').value.trim();
+            const email = document.getElementById('f-email').value.trim();
+            const dept = document.getElementById('f-dept').value;
+            const cat = document.getElementById('f-cat').value;
+            const priority = document.getElementById('f-priority').value;
+            const subject = document.getElementById('f-subject').value.trim();
+            const desc = document.getElementById('f-desc').value.trim();
+            const phone = document.getElementById('f-phone').value.trim();
+            const roll = document.getElementById('f-roll').value.trim();
+            const deadline = document.getElementById('f-deadline').value;
+            const anon = document.getElementById('f-anon').checked;
+            const location = document.getElementById('f-location').value.trim();
+            const fileEl = document.getElementById('f-file');
+            const fileName = fileEl.files.length ? fileEl.files[0].name : '';
+
+            hideAlerts();
+            if (!name || !email || !dept || !cat || !subject || !desc || !location) { showAlert('submit-error'); return; }
+
+            const ticket = {
+                id: genId(), name, email, phone, roll, dept, cat, priority, subject, desc, deadline,
+                location, anon, fileName, status: 'Open', date: now(), dateRaw: new Date().toISOString(),
+                responses: [], feedback: null
+            };
+
+            tickets.unshift(ticket);
+
+            // Auto notification
+            pushNotif({
+                title: 'Complaint Submitted',
+                body: `Ticket ${ticket.id}: "${ticket.subject}" received. Track using your email.`,
+                time: now(), read: false, type: 'submit'
+            });
+
+            saveAll();
+
+            document.getElementById('new-ticket-id').style.display = 'block';
+            document.getElementById('new-ticket-id-val').textContent = ticket.id;
+            document.getElementById('submit-success').textContent = `✓ Submitted! Save your Ticket ID: ${ticket.id}`;
+            showAlert('submit-success');
+            resetForm(true);
+        }
+
+        function resetForm(keepId = false) {
+            ['f-name', 'f-email', 'f-phone', 'f-roll', 'f-subject', 'f-desc', 'f-location'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            ['f-dept', 'f-cat'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            document.getElementById('f-priority').value = 'Medium';
+            document.getElementById('f-deadline').value = '';
+            document.getElementById('f-anon').checked = false;
+            document.getElementById('location-status').textContent = 'Specify where the issue is occurring.';
+            if (!keepId) { document.getElementById('new-ticket-id').style.display = 'none'; }
+        }
+
+        function detectLocation() {
+            const status = document.getElementById('location-status');
+            const input = document.getElementById('f-location');
+            if (!navigator.geolocation) { status.textContent = 'Geolocation not supported.'; return; }
+            status.textContent = 'Detecting...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const loc = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+                    input.value = loc;
+                    status.textContent = '✓ Location detected via GPS.';
+                },
+                (err) => { status.textContent = '⚠ Could not detect location. Please enter manually.'; }
+            );
+        }
+
+        function detectAI() {
+            const sub = document.getElementById('f-subject').value.toLowerCase();
+            if (sub.length < 5) { document.getElementById('ai-suggestion').style.display = 'none'; return; }
+            
+            let cat = 'General Feedback';
+            let prio = 'Medium';
+            
+            if (sub.includes('water') || sub.includes('electricity') || sub.includes('lift') || sub.includes('maintenance')) { cat = 'Infrastructure Issue'; prio = 'High'; }
+            if (sub.includes('harassment') || sub.includes('fight') || sub.includes('threat')) { cat = 'Misconduct'; prio = 'Critical'; }
+            if (sub.includes('fee') || sub.includes('payment') || sub.includes('scholarship')) { cat = 'Financial Dispute'; prio = 'High'; }
+            if (sub.includes('exam') || sub.includes('result') || sub.includes('professor')) { cat = 'Academic Issue'; prio = 'Medium'; }
+            if (sub.includes('internet') || sub.includes('wi-fi') || sub.includes('server')) { cat = 'Technical Problem'; prio = 'High'; }
+            if (sub.includes('danger') || sub.includes('emergency')) { prio = 'Critical'; }
+
+            document.getElementById('f-cat').value = cat;
+            document.getElementById('f-priority').value = prio;
+            const sugg = document.getElementById('ai-suggestion');
+            sugg.textContent = `✨ AI Suggested: ${cat} (${prio} Priority)`;
+            sugg.style.display = 'block';
+        }
+
+        function reopenTicket(id) {
+            const t = tickets.find(t => t.id === id);
+            if (t) {
+                t.status = 'Open';
+                t.responses.push({ text: '[System] Ticket Reopened by User. Issue persists.', date: now() });
+                saveAll();
+                trackComplaint();
+                pushNotif({ title: 'Ticket Reopened', body: `Ticket ${id} has been reopened by the user.`, time: now(), read: false, type: 'info' });
+            }
+        }
+
+        // ===== TRACK =====
+        function trackComplaint() {
+            const id = document.getElementById('t-id').value.trim().toUpperCase();
+            const email = document.getElementById('t-email').value.trim().toLowerCase();
+            const ticket = tickets.find(t => t.id === id && t.email.toLowerCase() === email);
+            const res = document.getElementById('track-result');
+            const fb = document.getElementById('feedback-section');
+
+            if (!ticket) {
+                res.className = 'track-result show';
+                res.innerHTML = `<div class="glass-card no-hover" style="text-align:center;color:var(--neon3);padding:30px">
+      ⚠ No ticket found. Check your Ticket ID and email.<br>
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="showPage('submit')">Submit New Complaint</button>
+    </div>`;
+                fb.style.display = 'none';
+                return;
+            }
+
+            currentTrackId = ticket.id;
+            const sla = getSLAInfo(ticket);
+            const stagesDone = { 'Open': 1, 'In Progress': 2, 'Resolved': 3, 'Rejected': 3 };
+            const stage = stagesDone[ticket.status] || 1;
+            const stages = [
+                { label: 'Submitted', desc: ticket.date },
+                { label: 'Under Review', desc: stage >= 2 ? 'Your complaint is being reviewed' : ' Pending' },
+                { label: 'Resolved/Closed', desc: stage >= 3 ? (ticket.status === 'Rejected' ? 'Complaint Rejected' : 'Complaint Resolved') : 'Pending' },
+            ];
+
+            let responsesHTML = ticket.responses.length ? ticket.responses.map(r =>
+                `<div class="response-msg admin-msg">
+      <div class="msg-header"><span>🛡 Admin</span><span>${r.date}</span></div>
+      <div>${r.text}</div>
+    </div>`).join('') : '<p style="color:var(--muted);font-size:0.84rem">No admin response yet.</p>';
+
+            res.className = 'track-result show';
+            res.innerHTML = `
+    <div class="glass-card no-hover">
+      <div class="flex-between mb-20">
+        <div>
+          <div class="ticket-id" style="font-size:0.95rem;margin-bottom:6px">${ticket.id}</div>
+          <div style="font-size:1.05rem;font-weight:700">${ticket.subject}</div>
+          <div style="color:var(--muted);font-size:0.82rem;margin-top:4px">${ticket.dept} · ${ticket.cat}</div>
+          <div style="color:var(--neon);font-size:0.75rem;margin-top:6px">📍 ${ticket.location || 'N/A'}</div>
+          ${ticket.fileName ? `<div class="pill pill-neon mt-16" style="margin-top:8px">📎 ${ticket.fileName}</div>` : ''}
+        </div>
+        <div style="text-align:right">
+          <span class="badge badge-${ticket.status === 'Open' ? 'open' : ticket.status === 'In Progress' ? 'progress' : ticket.status === 'Resolved' ? 'closed' : 'rejected'}">${ticket.status}</span>
+          ${(ticket.status === 'Resolved' || ticket.status === 'Rejected') ? `<button class="btn btn-ghost btn-xs" style="display:block;margin-top:8px;width:100%" onclick="reopenTicket('${ticket.id}')">↺ Reopen</button>` : ''}
+          <div style="font-size:0.72rem;color:${sla.breached ? 'var(--neon3)' : 'var(--muted)'};margin-top:8px">
+            ${sla.breached ? '🚨 SLA Breached' : '⏱ SLA: ' + sla.remaining + 'h left'}
+          </div>
+          <div class="sla-bar" style="margin-top:4px;width:100px">
+            <div class="sla-fill" style="width:${sla.pct}%;background:${sla.breached ? 'var(--neon3)' : sla.pct > 75 ? 'var(--warning)' : 'var(--success)'}"></div>
+          </div>
+        </div>
+      </div>
+      <div class="track-timeline">
+        ${stages.map((s, i) => `
+          <div class="timeline-item ${i + 1 > stage ? 'inactive' : ''}">
+            <h5>${s.label}</h5><p>${s.desc}</p>
+          </div>`).join('')}
+      </div>
+      <div class="divider"></div>
+      <div style="font-size:0.72rem;color:var(--neon);font-weight:700;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px">Admin Responses</div>
+      <div class="response-history">${responsesHTML}</div>
+
+      <!-- User reply to admin -->
+      <div style="margin-top:12px">
+        <label style="font-size:0.7rem;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Add Comment</label>
+        <textarea id="user-reply" placeholder="Add info or reply to admin..." style="min-height:70px;margin-bottom:8px"></textarea>
+        <button class="btn btn-ghost btn-sm" onclick="addUserReply('${ticket.id}')">Send Comment</button>
+      </div>
+
+      <div style="margin-top:16px;font-size:0.84rem;color:var(--muted)">
+        <strong style="color:var(--text)">Description:</strong> ${ticket.desc}
+        <br><span style="font-size:0.75rem">Submitted: ${ticket.date} · Priority: <span style="color:${ticket.priority === 'Critical' ? 'var(--neon3)' : ticket.priority === 'High' ? 'var(--warning)' : 'var(--muted)'}">${ticket.priority}</span></span>
+        ${ticket.deadline ? `<br><span style="font-size:0.75rem">Requested by: ${ticket.deadline}</span>` : ''}
+      </div>
+    </div>`;
+
+            fb.style.display = ticket.status === 'Resolved' && !ticket.feedback ? 'block' : 'none';
+        }
+
+        function addUserReply(id) {
+            const text = document.getElementById('user-reply').value.trim();
+            if (!text) return;
+            const t = tickets.find(t => t.id === id);
+            if (t) { t.responses.push({ text: '[User] ' + text, date: now() }); saveAll(); trackComplaint(); }
+        }
+
+        // ===== FEEDBACK =====
+        function selectEmoji(el) {
+            document.querySelectorAll('.emoji-btn').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+            selectedEmoji = parseInt(el.dataset.val);
+        }
+
+        function submitFeedback() {
+            if (!selectedEmoji || !currentTrackId) { showAlert('fb-alert'); return; }
+            const t = tickets.find(t => t.id === currentTrackId);
+            if (t) {
+                t.feedback = { rating: selectedEmoji, text: document.getElementById('fb-text').value.trim(), date: now() };
+                feedbacks.push({ id: currentTrackId, rating: selectedEmoji, text: t.feedback.text, date: t.feedback.date });
+                saveAll();
+                showAlert('fb-alert');
+                document.getElementById('feedback-section').style.display = 'none';
+            }
+        }
+
+        // ===== NOTIFICATIONS =====
+        function pushNotif(n) { notifications.unshift(n); save('rn_notifications', notifications); updateNotifBadge(); }
+
+        function updateNotifBadge() {
+            const unread = notifications.filter(n => !n.read).length;
+            const dot = document.getElementById('notif-badge-dot');
+            if (dot) dot.style.display = unread ? 'block' : 'none';
+        }
+
+        function renderNotifications() {
+            const list = document.getElementById('notif-list');
+            if (!notifications.length) {
+                list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px">No notifications yet.</div>';
+                return;
+            }
+            list.innerHTML = notifications.map((n, i) => `
+    <div class="notif-item ${n.read ? '' : 'unread'}" onclick="readNotif(${i})">
+      <div class="notif-dot-mark ${n.read ? 'read' : ''}"></div>
+      <div class="notif-text">
+        <h5>${n.title}</h5>
+        <p>${n.body}</p>
+        <div class="notif-time">${n.time}</div>
+      </div>
+    </div>`).join('');
+        }
+
+        function readNotif(i) { notifications[i].read = true; save('rn_notifications', notifications); updateNotifBadge(); renderNotifications(); }
+        function markAllRead() { notifications.forEach(n => n.read = true); save('rn_notifications', notifications); updateNotifBadge(); renderNotifications(); }
+
+        // ===== ANNOUNCEMENTS =====
+        const annIcons = { info: 'ℹ️', alert: '⚠️', success: '✅', event: '📅' };
+        function renderAnnouncements() {
+            const list = document.getElementById('announcement-list');
+            if (!announcements.length) {
+                list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px">No announcements yet.</div>';
+                return;
+            }
+            list.innerHTML = announcements.map(a => `
+    <div class="announce-card">
+      <div class="announce-icon">${annIcons[a.type] || '📢'}</div>
+      <div class="announce-body">
+        <h4>${a.title}</h4>
+        <p>${a.body}</p>
+        <div class="announce-meta">${a.dept !== 'All' ? '📌 ' + a.dept + ' · ' : ''} ${a.date}</div>
+      </div>
+    </div>`).join('');
+        }
+
+        function postAnnouncement() {
+            const title = document.getElementById('ann-title').value.trim();
+            const body = document.getElementById('ann-body').value.trim();
+            const type = document.getElementById('ann-type').value;
+            const dept = document.getElementById('ann-dept').value;
+            if (!title || !body) return;
+            const ann = { id: genId(), title, body, type, dept, date: now() };
+            announcements.unshift(ann);
+            pushNotif({ title: 'New Announcement', body: title, time: now(), read: false, type: 'announce' });
+            saveAll();
+            document.getElementById('ann-title').value = '';
+            document.getElementById('ann-body').value = '';
+            showAlert('ann-success');
+            renderAdminAnnouncements();
+        }
+
+        function renderAdminAnnouncements() {
+            const list = document.getElementById('ann-admin-list');
+            if (!list) return;
+            if (!announcements.length) { list.innerHTML = '<div style="color:var(--muted)">No announcements posted.</div>'; return; }
+            list.innerHTML = announcements.map((a, i) => `
+    <div class="announce-card" style="margin-bottom:10px">
+      <div class="announce-icon">${annIcons[a.type] || '📢'}</div>
+      <div class="announce-body" style="flex:1">
+        <h4>${a.title}</h4>
+        <p>${a.body}</p>
+        <div class="announce-meta">${a.dept} · ${a.date}</div>
+      </div>
+      <button class="btn btn-danger btn-xs" onclick="deleteAnnouncement(${i})">Del</button>
+    </div>`).join('');
+        }
+
+        function deleteAnnouncement(i) { announcements.splice(i, 1); saveAll(); renderAdminAnnouncements(); }
+
+        // ===== FAQ =====
+        const FAQ_DATA = [
+            { q: 'How do I submit a complaint?', a: 'Click "Submit" in the navigation, fill in all required fields including your name, email, department, category, and a detailed description, then click Submit. You will receive a Ticket ID.' },
+            { q: 'How do I track my complaint?', a: 'Go to "Track" and enter your Ticket ID and the email you registered with. You can see the full status, timeline, and admin responses.' },
+            { q: 'What is SLA?', a: 'SLA (Service Level Agreement) defines the time within which a complaint should be resolved. Critical issues have a 4-hour SLA, High = 24h, Medium = 48h, Low = 120h.' },
+            { q: 'Can I submit anonymously?', a: 'Yes! Check the "Anonymous Submission" checkbox when submitting. Your name will be hidden publicly, but the admin can still see your contact details for resolution.' },
+            { q: 'How do I give feedback?', a: 'After your complaint is marked as Resolved, track your ticket and a feedback form will appear. Rate your experience with emojis and optionally add a comment.' },
+            { q: 'What attachment types are supported?', a: 'You can attach images (JPG, PNG), PDFs, and Word documents as evidence. The attachment name is stored with your complaint.' },
+            { q: 'Who can see my complaint?', a: 'Your full details are only visible to the admin. On the public home page, only the subject, department, and status are shown (and anonymized if you chose anonymous mode).' },
+            { q: 'Can I add comments after submission?', a: 'Yes! When you track your ticket, there is a "Add Comment" box at the bottom where you can provide additional information or reply to admin responses.' },
+            { q: 'How are complaints routed?', a: 'Complaints are automatically tagged by department and category. Admins can filter by category and priority to route and assign appropriately.' },
+            { q: 'What if my complaint is not resolved in time?', a: 'If the SLA deadline passes without resolution, the admin dashboard shows a breach alert. You can also check your SLA remaining time on the track page.' },
+        ];
+
+        function renderFAQ(filter = '') {
+            const list = document.getElementById('faq-list');
+            const data = filter ? FAQ_DATA.filter(f => f.q.toLowerCase().includes(filter) || f.a.toLowerCase().includes(filter)) : FAQ_DATA;
+            list.innerHTML = data.map((f, i) => `
+    <div class="faq-item" id="faq-${i}">
+      <div class="faq-q" onclick="toggleFAQ(${i})">
+        <span>${f.q}</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a">${f.a}</div>
+    </div>`).join('');
+        }
+
+        function toggleFAQ(i) {
+            const item = document.getElementById('faq-' + i);
+            const a = item.querySelector('.faq-a');
+            const isOpen = item.classList.contains('open');
+            document.querySelectorAll('.faq-item').forEach(el => { el.classList.remove('open'); el.querySelector('.faq-a').classList.remove('open'); });
+            if (!isOpen) { item.classList.add('open'); a.classList.add('open'); }
+        }
+
+        function filterFAQ() { renderFAQ(document.getElementById('faq-search').value.toLowerCase()); }
+
+        // ===== ANALYTICS =====
+        function renderAnalytics() {
+            // Category chart
+            const cats = ['Infrastructure Issue', 'Service Complaint', 'Misconduct', 'Financial Dispute', 'Academic Issue', 'Technical Problem', 'Delay / No Response', 'General Feedback'];
+            const catColors = ['var(--neon)', 'var(--neon2)', 'var(--neon3)', 'var(--success)', 'var(--warning)', '#a78bfa', '#34d399', '#f472b6'];
+            const catCounts = cats.map(c => tickets.filter(t => t.cat === c).length);
+            const maxC = Math.max(...catCounts, 1);
+            document.getElementById('chart-cat').innerHTML = cats.map((c, i) => `
+    <div class="chart-bar-item">
+      <div class="chart-bar-label">${c.split(' ').slice(0, 2).join(' ')}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(catCounts[i] / maxC) * 100}%;background:${catColors[i]}"></div></div>
+      <div class="chart-bar-num">${catCounts[i]}</div>
+    </div>`).join('');
+
+            // Priority chart
+            const prios = ['Critical', 'High', 'Medium', 'Low'];
+            const prioColors = ['#ff2040', 'var(--neon3)', 'var(--warning)', 'var(--success)'];
+            const prioCounts = prios.map(p => tickets.filter(t => t.priority === p).length);
+            const maxP = Math.max(...prioCounts, 1);
+            document.getElementById('chart-priority').innerHTML = prios.map((p, i) => `
+    <div class="chart-bar-item">
+      <div class="chart-bar-label">${p}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(prioCounts[i] / maxP) * 100}%;background:${prioColors[i]}"></div></div>
+      <div class="chart-bar-num">${prioCounts[i]}</div>
+    </div>`).join('');
+
+            // Department chart
+            const depts = ['Academic Affairs', 'Administration', 'Finance / Fees', 'Library', 'Hostel', 'IT / Systems', 'Transport', 'Examination Cell'];
+            const deptCounts = depts.map(d => tickets.filter(t => t.dept === d).length);
+            const maxD = Math.max(...deptCounts, 1);
+            document.getElementById('chart-dept').innerHTML = depts.map((d, i) => `
+    <div class="chart-bar-item">
+      <div class="chart-bar-label">${d.split(' ').slice(0, 2).join(' ')}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(deptCounts[i] / maxD) * 100}%;background:linear-gradient(90deg,var(--neon),var(--neon2))"></div></div>
+      <div class="chart-bar-num">${deptCounts[i]}</div>
+    </div>`).join('');
+
+            // Resolution metrics
+            const total = tickets.length;
+            const resolved = tickets.filter(t => t.status === 'Resolved').length;
+            const rate = total ? Math.round((resolved / total) * 100) : 0;
+            const breached = tickets.filter(t => { const s = getSLAInfo(t); return s.breached; }).length;
+            document.getElementById('res-metrics').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div><div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">Resolution Rate</div>
+        <div style="font-family:'Orbitron',monospace;font-size:2rem;font-weight:800;color:var(--success)">${rate}%</div>
+        <div class="sla-bar" style="margin-top:6px"><div class="sla-fill" style="width:${rate}%;background:var(--success)"></div></div>
+      </div>
+      <div><div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">SLA Breaches</div>
+        <div style="font-family:'Orbitron',monospace;font-size:2rem;font-weight:800;color:${breached ? 'var(--neon3)' : 'var(--success)'}">${breached}</div>
+      </div>
+      <div><div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">Total Complaints</div>
+        <div style="font-family:'Orbitron',monospace;font-size:2rem;font-weight:800;color:var(--neon)">${total}</div>
+      </div>
+      <div><div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px">Avg Feedback Rating</div>
+        <div style="font-family:'Orbitron',monospace;font-size:2rem;font-weight:800;color:var(--warning)">
+          ${feedbacks.length ? ('⭐ ' + (feedbacks.reduce((a, f) => a + f.rating, 0) / feedbacks.length).toFixed(1)) : 'N/A'}
+        </div>
+      </div>
+    </div>`;
+
+            // Satisfaction
+            const emojis = ['😡', '😞', '😐', '😊', '🤩'];
+            const fbCounts = [1, 2, 3, 4, 5].map(v => feedbacks.filter(f => f.rating === v).length);
+            const maxFB = Math.max(...fbCounts, 1);
+            document.getElementById('satisfaction-chart').innerHTML = `
+    <div style="display:flex;gap:16px;align-items:flex-end;padding:10px 0">
+      ${[1, 2, 3, 4, 5].map(v => `
+        <div style="flex:1;text-align:center">
+          <div style="font-size:1.4rem">${emojis[v - 1]}</div>
+          <div style="height:80px;display:flex;align-items:flex-end;justify-content:center">
+            <div style="width:36px;height:${(fbCounts[v - 1] / maxFB) * 70}px;min-height:4px;background:linear-gradient(to top,var(--neon),var(--neon2));border-radius:4px 4px 0 0;transition:height 0.8s ease"></div>
+          </div>
+          <div style="font-family:'Orbitron',monospace;font-size:0.72rem;margin-top:4px;color:var(--neon)">${fbCounts[v - 1]}</div>
+        </div>`).join('')}
+    </div>
+    ${!feedbacks.length ? '<div style="text-align:center;color:var(--muted);font-size:0.85rem">No feedback collected yet.</div>' : ''}`;
+        }
+
+        // ===== ADMIN =====
+        function adminLogin() {
+            const u = document.getElementById('a-user').value.trim();
+            const p = document.getElementById('a-pass').value.trim();
+            if (u === 'admin' && p === 'admin123') { adminLoggedIn = true; document.getElementById('login-error').classList.remove('show'); showPage('admin'); }
+            else document.getElementById('login-error').classList.add('show');
+        }
+
+        function adminLogout() { adminLoggedIn = false; showPage('home'); }
+
+        function renderAdminDashboard() {
+            updateStats('a-stat-total', 'a-stat-open', 'a-stat-progress', 'a-stat-closed');
+            renderSLAAlerts();
+            renderAdminTable();
+        }
+
+        function renderSLAAlerts() {
+            const el = document.getElementById('sla-alerts');
+            if (!el) return;
+            const breached = tickets.filter(t => { const s = getSLAInfo(t); return s.breached && t.status !== 'Resolved'; });
+            if (!breached.length) { el.innerHTML = ''; return; }
+            el.innerHTML = `<div class="glass-card no-hover mb-16" style="border-color:rgba(255,45,120,0.3);background:rgba(255,45,120,0.05);padding:16px 22px">
+    <div style="color:var(--neon3);font-weight:700;margin-bottom:8px">🚨 ${breached.length} SLA Breach${breached.length > 1 ? 'es' : ''} Detected</div>
+    ${breached.map(t => `<div style="font-size:0.82rem;color:var(--muted);margin-bottom:4px">• <span style="color:var(--text)">${t.id}</span> — ${t.subject} (${t.priority})</div>`).join('')}
+  </div>`;
+        }
+
+        function clearFilters() {
+            ['filter-status', 'filter-cat', 'filter-priority'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('filter-search').value = '';
+            renderAdminTable();
+        }
+
+        function renderAdminTable() {
+            const statusF = document.getElementById('filter-status').value;
+            const catF = document.getElementById('filter-cat').value;
+            const prioF = document.getElementById('filter-priority').value;
+            const searchF = document.getElementById('filter-search').value.toLowerCase();
+
+            let data = tickets.filter(t =>
+                (!statusF || t.status === statusF) &&
+                (!catF || t.cat === catF) &&
+                (!prioF || t.priority === prioF) &&
+                (!searchF || (t.id + t.name + t.subject + t.dept).toLowerCase().includes(searchF))
+            );
+
+            const body = document.getElementById('admin-table-body');
+            if (!data.length) { body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:30px">No records.</td></tr>'; return; }
+
+            const prioColor = { Low: 'var(--muted)', Medium: 'var(--warning)', High: 'var(--neon3)', Critical: '#ff2040' };
+
+            body.innerHTML = data.map(t => {
+                const sla = getSLAInfo(t);
+                return `<tr>
+      <td><span class="ticket-id">${t.id}</span></td>
+      <td>${t.anon ? '<em style="color:var(--muted)">Anonymous</em>' : t.name}<br><small style="color:var(--muted)">${t.email}</small></td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.subject}</td>
+      <td><span class="badge badge-cat">${t.cat.split(' ').slice(0, 2).join(' ')}</span></td>
+      <td style="color:${prioColor[t.priority]};font-weight:700">${t.priority}</td>
+      <td>
+        <div style="font-size:0.72rem;color:${sla.breached ? 'var(--neon3)' : 'var(--muted)'}">${sla.breached ? '🚨 Breached' : sla.remaining + 'h left'}</div>
+        <div class="sla-bar" style="width:80px;margin-top:3px"><div class="sla-fill" style="width:${sla.pct}%;background:${sla.breached ? 'var(--neon3)' : sla.pct > 75 ? 'var(--warning)' : 'var(--success)'}"></div></div>
+      </td>
+      <td>
+        <select onchange="updateStatus('${t.id}',this.value)" style="width:130px;padding:6px 10px;font-size:0.78rem">
+          <option ${t.status === 'Open' ? 'selected' : ''}>Open</option>
+          <option ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+          <option ${t.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+        </select>
+      </td>
+      <td style="color:var(--muted);font-size:0.78rem;white-space:nowrap">${t.date}</td>
+      <td>
+        <div class="flex-gap">
+          <button class="btn btn-ghost btn-xs" onclick="openModal('${t.id}')">View</button>
+          <button class="btn btn-danger btn-xs" onclick="deleteTicket('${t.id}')">Del</button>
+        </div>
+      </td>
+    </tr>`;
+            }).join('');
+        }
+
+        function updateStatus(id, status) {
+            const t = tickets.find(t => t.id === id);
+            if (t) {
+                t.status = status;
+                if (status === 'Resolved') pushNotif({ title: 'Complaint Resolved', body: `Ticket ${id} has been marked as Resolved.`, time: now(), read: false, type: 'resolved' });
+                saveAll(); renderAdminDashboard();
+            }
+        }
+
+        function deleteTicket(id) {
+            if (!confirm('Delete ticket ' + id + '?')) return;
+            tickets = tickets.filter(t => t.id !== id);
+            saveAll(); renderAdminDashboard();
+        }
+
+        // ===== EXPORT CSV =====
+        function exportCSV() {
+            const rows = [['Ticket ID', 'Name', 'Email', 'Department', 'Category', 'Priority', 'Status', 'Date', 'Location', 'Subject', 'Description']];
+            tickets.forEach(t => rows.push([t.id, t.anon ? 'Anonymous' : t.name, t.email, t.dept, t.cat, t.priority, t.status, t.date, `"${(t.location || '').replace(/"/g, "'")}"`, t.subject, `"${t.desc.replace(/"/g, "'")}"`]));
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+            a.download = 'ResolveNow_Tickets_' + new Date().toISOString().slice(0, 10) + '.csv';
+            a.click();
+        }
+
+        // ===== MODAL =====
+        function openModal(id) {
+            const t = tickets.find(t => t.id === id);
+            if (!t) return;
+            const sla = getSLAInfo(t);
+            const responsesHTML = t.responses.length ? t.responses.map(r =>
+                `<div class="response-msg ${r.text.startsWith('[User]') ? 'user-msg' : 'admin-msg'}">
+      <div class="msg-header"><span>${r.text.startsWith('[User]') ? '👤 User' : '🛡 Admin'}</span><span>${r.date}</span></div>
+      <div>${r.text.replace('[User] ', '')}</div>
+    </div>`).join('') : '<p style="color:var(--muted);font-size:0.84rem;margin-bottom:10px">No responses yet.</p>';
+
+            document.getElementById('modal-title').textContent = t.id + ' · ' + t.subject;
+            document.getElementById('modal-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      ${[['Name', t.anon ? 'Anonymous' : t.name], ['Email', t.email], ['Phone', t.phone || 'N/A'], ['Roll/ID', t.roll || 'N/A'], ['Department', t.dept], ['Category', t.cat], ['Priority', t.priority], ['Location', t.location || 'N/A'], ['Date', t.date]].map(([l, v]) =>
+                `<div><div style="font-size:0.68rem;color:var(--muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:1px">${l}</div><div style="font-size:0.88rem">${v}</div></div>`
+            ).join('')}
+    </div>
+    ${t.fileName ? `<div style="margin-bottom:12px"><span class="pill pill-neon">📎 ${t.fileName}</span></div>` : ''}
+    <div style="margin-bottom:14px">
+      <div style="font-size:0.68rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Description</div>
+      <div style="background:rgba(0,0,0,0.3);border:1px solid var(--glass-border);border-radius:8px;padding:12px;font-size:0.85rem;line-height:1.6">${t.desc}</div>
+    </div>
+    <div style="margin-bottom:10px">
+      <span style="font-size:0.72rem;color:var(--muted)">SLA:</span>
+      <span style="color:${sla.breached ? 'var(--neon3)' : 'var(--success)'}"> ${sla.breached ? '🚨 Breached' : sla.remaining + 'h remaining'}</span>
+    </div>
+    ${t.feedback ? `<div style="margin-bottom:14px;padding:10px 14px;background:rgba(0,255,179,0.07);border-radius:10px;border:1px solid rgba(0,255,179,0.2)">
+      <div style="font-size:0.68rem;color:var(--muted);margin-bottom:4px">User Feedback</div>
+      <div>Rating: ${'⭐'.repeat(t.feedback.rating)} · ${t.feedback.text || 'No comment'}</div>
+    </div>`: ''}
+    <div style="font-size:0.7rem;color:var(--neon);font-weight:700;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px">Conversation</div>
+    <div class="response-history">${responsesHTML}</div>
+    <div style="margin-top:12px">
+      <label style="font-size:0.7rem;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Admin Response</label>
+      <textarea id="modal-response" placeholder="Write your response..." style="margin-bottom:10px;min-height:80px"></textarea>
+      <div class="flex-gap">
+        <button class="btn btn-primary btn-sm" onclick="addResponse('${t.id}')">Send</button>
+        <select id="modal-status" style="padding:7px 12px;font-size:0.8rem">
+          <option ${t.status === 'Open' ? 'selected' : ''}>Open</option>
+          <option ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+          <option ${t.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+          <option ${t.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+        </select>
+        <button class="btn btn-success btn-sm" onclick="updateStatusModal('${t.id}')">Update</button>
+        <button class="btn btn-purple btn-sm" onclick="assignDept('${t.id}')">Re-assign</button>
+      </div>
+    </div>`;
+            document.getElementById('modal-overlay').classList.add('open');
+        }
+
+        function addResponse(id) {
+            const text = document.getElementById('modal-response').value.trim();
+            if (!text) return;
+            const t = tickets.find(t => t.id === id);
+            if (t) {
+                t.responses.push({ text, date: now() });
+                pushNotif({ title: 'Admin Replied', body: `Ticket ${id}: ${text.slice(0, 50)}...`, time: now(), read: false, type: 'reply' });
+                saveAll(); openModal(id);
+            }
+        }
+
+        function updateStatusModal(id) {
+            const status = document.getElementById('modal-status').value;
+            const t = tickets.find(t => t.id === id);
+            if (t) {
+                t.status = status;
+                if (status === 'Resolved') pushNotif({ title: 'Complaint Resolved', body: `Ticket ${id} marked Resolved.`, time: now(), read: false, type: 'resolved' });
+                saveAll(); renderAdminDashboard(); openModal(id);
+            }
+        }
+
+        function assignDept(id) {
+            const newDept = prompt('Re-assign to department:', 'Academic Affairs');
+            if (newDept) {
+                const t = tickets.find(t => t.id === id);
+                if (t) { t.dept = newDept; saveAll(); openModal(id); }
+            }
+        }
+
+        function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+        document.getElementById('modal-overlay').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+
+        // ===== ALERTS =====
+        function showAlert(id) { const el = document.getElementById(id); if (el) { el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 5000); } }
+        function hideAlerts() { ['submit-success', 'submit-error'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('show'); }); }
+
+        // ===== STATS =====
+        function updateStats(totalId, openId, progressId, closedId) {
+            animateNum(totalId, tickets.length);
+            animateNum(openId, tickets.filter(t => t.status === 'Open').length);
+            animateNum(progressId, tickets.filter(t => t.status === 'In Progress').length);
+            animateNum(closedId, tickets.filter(t => t.status === 'Resolved').length);
+        }
+
+        function animateNum(id, target) {
+            const el = document.getElementById(id); if (!el) return;
+            let cur = 0; const step = Math.max(1, Math.ceil(target / 20));
+            const timer = setInterval(() => { cur = Math.min(cur + step, target); el.textContent = cur; if (cur >= target) clearInterval(timer); }, 40);
+        }
+
+        // ===== INIT =====
+        updateNotifBadge();
+        renderFAQ();
+
+        // Demo data
+        if (!tickets.length) {
+            tickets = [
+                { id: 'RN-ALPHA1', name: 'Priya Sharma', email: 'priya@college.edu', phone: '9876543210', roll: 'CS2101', dept: 'Academic Affairs', cat: 'Academic Issue', priority: 'High', subject: 'Mid-sem results not uploaded', desc: 'The mid-semester marks for CS301 have not been uploaded on the portal despite the exam being held 2 weeks ago. Multiple students are affected.', anon: false, fileName: 'marksheet.pdf', status: 'In Progress', date: '12 Mar 2026, 10:30 AM', dateRaw: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString(), responses: [{ text: 'We have escalated this to the exam cell. Results will be updated within 48 hours.', date: '13 Mar 2026, 09:00 AM' }], feedback: null, deadline: '' },
+                { id: 'RN-BETA22', name: 'Rahul Nair', email: 'rahul@college.edu', phone: '9123456780', roll: 'ME2203', dept: 'Hostel', cat: 'Infrastructure Issue', priority: 'Critical', subject: 'Water supply issue in Block C', desc: 'There has been no water supply in Block C hostel for the past 3 days. Students are severely inconvenienced.', anon: false, fileName: '', status: 'Open', date: '13 Mar 2026, 08:15 AM', dateRaw: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), responses: [], feedback: null, deadline: '' },
+                { id: 'RN-GAMMA3', name: 'Ananya Singh', email: 'ananya@college.edu', phone: '', roll: 'EC2105', dept: 'Library', cat: 'Service Complaint', priority: 'Medium', subject: 'Library books not returned by students', desc: 'Several students have not returned reference books for over 6 months. The librarian has not taken action despite multiple reminders.', anon: false, fileName: '', status: 'Resolved', date: '10 Mar 2026, 02:00 PM', dateRaw: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(), responses: [{ text: 'Fine policy has been enforced and books have been recovered. Thank you for your report.', date: '12 Mar 2026, 11:00 AM' }], feedback: { rating: 4, text: 'Quick response, thank you!', date: '12 Mar 2026, 03:00 PM' }, deadline: '' },
+                { id: 'RN-DELTA4', name: 'Anonymous', email: 'anon@college.edu', phone: '', roll: '', dept: 'Administration', cat: 'Misconduct', priority: 'High', subject: 'Staff harassment complaint', desc: 'A staff member has been verbally abusive towards students. Multiple witnesses available.', anon: true, fileName: 'audio_clip.mp3', status: 'Open', date: '11 Mar 2026, 04:45 PM', dateRaw: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString(), responses: [], feedback: null, deadline: '2026-03-15' },
+            ];
+            feedbacks = [{ id: 'RN-GAMMA3', rating: 4, text: 'Quick response!', date: '12 Mar 2026' }];
+            notifications = [
+                { title: 'Welcome to ResolveNow', body: 'Your complaint management system is ready. Submit your first complaint.', time: now(), read: false, type: 'info' },
+                { title: 'System Online', body: 'ResolveNow v2.0 is live for CodeFiesta 6.0 hackathon.', time: now(), read: false, type: 'info' },
+            ];
+            announcements = [
+                { id: 'ANN1', title: 'System Maintenance Tonight', body: 'ResolveNow will undergo maintenance from 11 PM to 1 AM. During this time, complaint submissions may be briefly unavailable.', type: 'alert', dept: 'All', date: '13 Mar 2026, 09:00 AM' },
+                { id: 'ANN2', title: 'New Anonymous Submission Feature', body: 'You can now submit complaints anonymously. Your identity will be hidden from the public view while admins retain access for resolution.', type: 'success', dept: 'All', date: '12 Mar 2026, 02:00 PM' },
+                { id: 'ANN3', title: 'CodeFiesta 6.0 Hackathon', body: 'This system was built for the National Level 24-hour hackathon at Smt. Kamala & Sri Venkappa M. Agadi College of Engineering.', type: 'event', dept: 'All', date: '13 Mar 2026, 08:00 AM' },
+            ];
+            saveAll();
+            updateNotifBadge();
+        }
+
+        renderHome();
+    </script>
+</body>
+
+</html>
